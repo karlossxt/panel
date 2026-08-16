@@ -1,0 +1,22 @@
+# Dependencias / SDK locales
+node_modules/
+package-lock.json
+
+# Credenciales y config local (NUNCA subir)
+*.local
+.env
+.env.*
+
+# Backups y archivos temporales
+*.bak
+*.tmp
+*_backup.js
+
+# Notas/QA internos (opcionales de mantener fuera)
+BACKSTAGE-V0.1-TEST-REPORT.md
+BACKSTAGE-V0.2-CHANGELOG.md
+BACKSTAGE-V0.2-QA-REPORT.md
+
+# System
+.DS_Store
+Thumbs.db

@@ -1,0 +1,648 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Backstage Studio</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="css/backstage.css">
+</head>
+<body>
+    <!-- Loading Screen -->
+    <div class="admin-loading" id="adminLoading">
+        <div class="admin-loading-spinner">
+            <div class="admin-loading-logo">
+                <img src="../logo.png" alt="Logo del sitio">
+            </div>
+            <p>Cargando Backstage Studio...</p>
+        </div>
+    </div>
+
+    <!-- Preload Error Screen (Blocker #8) -->
+    <div class="admin-preload-error" id="adminPreloadError" style="display:none;">
+        <div class="preload-error-inner">
+            <div class="preload-error-spinner" style="display:none;">
+                <div class="preload-error-spinner-ring"></div>
+            </div>
+            <div class="preload-error-icon">
+                <i class="fa-solid fa-cloud-bolt"></i>
+            </div>
+            <h2 class="preload-error-title">Sin conexion a Supabase</h2>
+            <p class="preload-error-msg">No se pudo conectar a Supabase. Verifica tu conexion e intenta de nuevo.</p>
+            <div class="preload-error-actions">
+                <button class="btn-primary" id="preloadRetryBtn">Reintentar</button>
+                <button class="btn-secondary" id="preloadLocalBtn">Continuar en modo local</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="admin-layout" style="display:none;" id="adminLayout">
+        <aside class="admin-sidebar">
+            <div class="admin-logo">
+                <a href="../index.html"><img src="../logo.png" alt="Logo del sitio"></a>
+                <span class="admin-badge">STUDIO</span>
+            </div>
+            <nav class="admin-nav">
+                <a href="#dashboard" class="admin-nav-item active" data-section="dashboard">
+                    <i class="fa-solid fa-gauge-high"></i>
+                    <span>Dashboard</span>
+                </a>
+                <a href="#home" class="admin-nav-item" data-section="home">
+                    <i class="fa-solid fa-house"></i>
+                    <span>Inicio</span>
+                </a>
+                <a href="#soundscapes" class="admin-nav-item" data-section="soundscapes">
+                    <i class="fa-solid fa-headphones"></i>
+                    <span>Latest Soundscapes</span>
+                </a>
+                <a href="#stories" class="admin-nav-item" data-section="stories">
+                    <i class="fa-solid fa-book-open"></i>
+                    <span>Historias</span>
+                </a>
+                <a href="#interviews" class="admin-nav-item" data-section="interviews">
+                    <i class="fa-solid fa-microphone"></i>
+                    <span>Entrevistas</span>
+                </a>
+                <a href="#gallery" class="admin-nav-item" data-section="gallery">
+                    <i class="fa-solid fa-camera"></i>
+                    <span>Galería</span>
+                </a>
+                <a href="#sections" class="admin-nav-item" data-section="sections">
+                    <i class="fa-solid fa-pen-to-square"></i>
+                    <span>Páginas</span>
+                </a>
+                <a href="#settings" class="admin-nav-item" data-section="settings">
+                    <i class="fa-solid fa-sliders"></i>
+                    <span>Configuración</span>
+                </a>
+                <div class="admin-nav-divider"></div>
+                <a href="../index.html" class="admin-nav-item" target="_blank">
+                    <i class="fa-solid fa-external-link"></i>
+                    <span>Ver sitio</span>
+                </a>
+            </nav>
+            <div class="admin-sidebar-footer">
+                Backstage Studio
+                <span>v0.3A</span>
+                <span>Built for Tu Sitio</span>
+            </div>
+        </aside>
+
+        <main class="admin-main">
+            <header class="admin-header">
+                <div class="admin-header-left">
+                    <h1>Dashboard</h1>
+                    <p class="admin-subtitle">Vista general del sitio</p>
+                </div>
+                <div class="admin-header-right">
+                    <div class="admin-user-info" id="adminUserInfo">
+                        <span class="admin-user-email" id="adminUserEmail"></span>
+                        <button class="btn-secondary btn-sm" id="adminLogoutBtn" title="Cerrar sesion">
+                            <i class="fa-solid fa-right-from-bracket"></i>
+                        </button>
+                    </div>
+                </div>
+            </header>
+
+            <div class="local-mode-banner" id="localModeBanner" style="display:none;">
+                <i class="fa-solid fa-triangle-exclamation"></i>
+                <span>Modo local activo — Los cambios no se sincronizan con Supabase.</span>
+            </div>
+            <section class="admin-section" id="section-dashboard"></section>
+            <section class="admin-section" id="section-stories" style="display:none;">
+                <div class="migration-banner" id="migrationBanner" style="display:none;">
+                    <div class="migration-banner-text">
+                        <strong>Hay historias en localStorage.</strong> Importalas a Supabase para sincronizar con el sitio publico.
+                    </div>
+                    <button class="btn-primary" id="migrationImportBtn">Importar historias locales</button>
+                </div>
+            </section>
+            <section class="admin-section" id="section-soundscapes" style="display:none;"></section>
+            <section class="admin-section" id="section-interviews" style="display:none;"></section>
+            <section class="admin-section" id="section-gallery" style="display:none;"></section>
+            <section class="admin-section" id="section-sections" style="display:none;"></section>
+            <section class="admin-section" id="section-settings" style="display:none;"></section>
+        </main>
+    </div>
+
+    <!-- Story Form Modal -->
+    <div class="modal-overlay" id="storyModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="modalTitle">Nueva Historia</h2>
+                <button class="modal-close" id="modalClose" aria-label="Cerrar">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <form id="storyForm" novalidate>
+                <input type="hidden" id="formId">
+                <input type="hidden" id="formSlugManuallyEdited">
+                <div class="form-grid">
+                    <div class="form-group full-width">
+                        <label for="formTitle">Titulo <span class="required">*</span></label>
+                        <input type="text" id="formTitle" required placeholder="Titulo de la historia">
+                        <span class="form-error" id="errorTitle"></span>
+                    </div>
+                    <div class="form-group full-width">
+                        <label for="formSlug">Slug</label>
+                        <input type="text" id="formSlug" placeholder="slug-automatico">
+                        <span class="form-hint">Se genera automaticamente desde el titulo</span>
+                    </div>
+                    <div class="form-group">
+                        <label for="formCategory">Categoria <span class="required">*</span></label>
+                        <select id="formCategory">
+                            <option value="">Seleccionar...</option>
+                            <option value="Rock">Rock</option>
+                            <option value="Metal">Metal</option>
+                            <option value="Indie">Indie</option>
+                            <option value="Pop">Pop</option>
+                            <option value="Jazz">Jazz</option>
+                            <option value="Otro">Otro</option>
+                        </select>
+                        <span class="form-error" id="errorCategory"></span>
+                    </div>
+                    <div class="form-group">
+                        <label for="formAuthor">Autor <span class="required">*</span></label>
+                        <input type="text" id="formAuthor" required placeholder="Nombre o alias">
+                        <span class="form-error" id="errorAuthor"></span>
+                    </div>
+                    <div class="form-group full-width">
+                        <label for="formImage">URL de imagen <span class="required">*</span></label>
+                        <input type="url" id="formImage" placeholder="https://...">
+                        <span class="form-hint">Pega una URL o sube una imagen desde tu equipo.</span>
+                        <div class="form-image-upload">
+                            <input type="file" id="formImageFile" accept="image/*" class="form-file-input">
+                            <span class="form-file-label">Subir imagen</span>
+                        </div>
+                        <span class="form-error" id="errorImage"></span>
+                        <div class="form-image-preview" id="imagePreview" style="display:none;">
+                            <img id="imagePreviewImg" src="" alt="Vista previa de imagen">
+                            <button type="button" class="ss-cover-remove" id="storyImageRemove" title="Quitar imagen" aria-label="Quitar imagen">
+                                <i class="fa-solid fa-xmark"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="formDate">Fecha</label>
+                        <input type="text" id="formDate" placeholder="Ej: Octubre 2023">
+                    </div>
+                    <div class="form-group">
+                        <label for="formStatus">Estado</label>
+                        <select id="formStatus">
+                            <option value="draft">Borrador</option>
+                            <option value="published">Publicada</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="formFeatured">Destacada</label>
+                        <select id="formFeatured">
+                            <option value="false">No</option>
+                            <option value="true">Si</option>
+                        </select>
+                    </div>
+                    <div class="form-group full-width">
+                        <label for="formExcerpt">Resumen <span class="required">*</span></label>
+                        <textarea id="formExcerpt" rows="2" required placeholder="Resumen corto de la historia"></textarea>
+                        <span class="form-error" id="errorExcerpt"></span>
+                    </div>
+                    <div class="form-group full-width">
+                        <label for="formContent">Texto <span class="required">*</span></label>
+                        <textarea id="formContent" rows="8" required placeholder="Contenido completo. Separa parrafos con doble salto de linea."></textarea>
+                        <span class="form-error" id="errorContent"></span>
+                    </div>
+                </div>
+                <div class="form-actions">
+                    <button type="button" class="btn-secondary" id="btnCancel">Cancelar</button>
+                    <button type="button" class="btn-secondary" id="btnPreviewForm">
+                        <i class="fa-solid fa-eye"></i> Vista previa
+                    </button>
+                    <button type="button" class="btn-secondary" id="btnSaveDraft">
+                        <i class="fa-solid fa-save"></i> Guardar borrador
+                    </button>
+                    <button type="button" class="btn-primary" id="btnPublish">
+                        <i class="fa-solid fa-paper-plane"></i> Publicar
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Preview Modal -->
+    <div class="modal-overlay" id="previewModal">
+        <div class="modal-content modal-preview">
+            <div class="modal-header">
+                <h2>Vista previa</h2>
+                <button class="modal-close" onclick="window.Backstage.Components.Modal.closeAll()" aria-label="Cerrar">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <div class="preview-card-container" id="previewCardContent"></div>
+        </div>
+    </div>
+
+    <!-- Soundscape Form Modal -->
+    <div class="modal-overlay" id="soundscapeModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="ssModalTitle">Nueva Cancion</h2>
+                <button class="modal-close" id="ssModalClose" aria-label="Cerrar">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <form id="soundscapeForm" novalidate>
+                <input type="hidden" id="ssFormId">
+                <div class="form-grid">
+                    <div class="form-group full-width">
+                        <label for="ssFormTitle">Titulo <span class="required">*</span></label>
+                        <input type="text" id="ssFormTitle" required placeholder="Titulo de la cancion">
+                    </div>
+                    <div class="form-group">
+                        <label for="ssFormArtist">Artista <span class="required">*</span></label>
+                        <input type="text" id="ssFormArtist" required placeholder="Nombre del artista">
+                    </div>
+                    <div class="form-group">
+                        <label for="ssFormPlaylist">Playlist</label>
+                        <input type="text" id="ssFormPlaylist" placeholder="Ej: World Tour, Sound On">
+                    </div>
+                    <div class="form-group full-width">
+                        <label for="ssFormCoverFile">Caratula del album</label>
+                        <input type="file" id="ssFormCoverFile" accept="image/*">
+                        <span class="form-hint">Sube una imagen (max 400x400). Se comprimira automaticamente.</span>
+                        <div class="form-image-preview" id="ssCoverPreview" style="display:none;">
+                            <img id="ssCoverPreviewImg" src="" alt="Vista previa de caratula">
+                            <button type="button" class="ss-cover-remove" id="ssCoverRemove" title="Quitar imagen">
+                                <i class="fa-solid fa-xmark"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="form-group full-width">
+                        <label for="ssFormCover">O ingresa una URL de portada</label>
+                        <input type="url" id="ssFormCover" placeholder="https://...">
+                    </div>
+                    <div class="form-group">
+                        <label for="ssFormSpotifyUrl">URL de Spotify</label>
+                        <input type="url" id="ssFormSpotifyUrl" placeholder="https://open.spotify.com/track/...">
+                    </div>
+                    <div class="form-group">
+                        <label for="ssFormYoutubeUrl">URL de YouTube</label>
+                        <input type="url" id="ssFormYoutubeUrl" placeholder="https://www.youtube.com/watch?v=...">
+                    </div>
+                    <div class="form-group">
+                        <label for="ssFormCategory">Categoria</label>
+                        <input type="text" id="ssFormCategory" placeholder="Ej: Indie, Rock, Synth">
+                    </div>
+                    <div class="form-group full-width">
+                        <label for="ssFormDescription">Descripcion</label>
+                        <textarea id="ssFormDescription" rows="2" placeholder="Nota corta sobre la cancion"></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label for="ssFormDuration">Duracion (segundos)</label>
+                        <input type="number" id="ssFormDuration" min="1" value="180">
+                    </div>
+                    <div class="form-group">
+                        <label for="ssFormOrder">Orden</label>
+                        <input type="number" id="ssFormOrder" min="1" value="1">
+                    </div>
+                    <div class="form-group">
+                        <label for="ssFormPublished">Estado</label>
+                        <select id="ssFormPublished">
+                            <option value="true">Publicada</option>
+                            <option value="false">Borrador</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="ssFormFeatured">Destacada</label>
+                        <select id="ssFormFeatured">
+                            <option value="false">No</option>
+                            <option value="true">Si</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-actions">
+                    <button type="button" class="btn-secondary" id="ssBtnCancel">Cancelar</button>
+                    <button type="submit" class="btn-primary" id="ssBtnSave">
+                        <i class="fa-solid fa-check"></i> Guardar
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Interview Form Modal -->
+    <div class="modal-overlay" id="interviewModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="ivModalTitle">Nueva Entrevista</h2>
+                <button class="modal-close" id="ivModalClose" aria-label="Cerrar">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <form id="ivForm" novalidate>
+                <input type="hidden" id="ivFormId">
+                <div class="form-grid">
+                    <div class="form-group full-width">
+                        <label for="ivFormTitle">Titulo <span class="required">*</span></label>
+                        <input type="text" id="ivFormTitle" required placeholder="Titulo de la entrevista">
+                        <span class="form-error" id="errorivFormTitle"></span>
+                    </div>
+                    <div class="form-group full-width">
+                        <label for="ivFormSlug">Slug</label>
+                        <input type="text" id="ivFormSlug" placeholder="slug-automatico">
+                        <span class="form-hint">Se genera automaticamente desde el titulo</span>
+                    </div>
+                    <div class="form-group">
+                        <label for="ivFormCategory">Categoria <span class="required">*</span></label>
+                        <input type="text" id="ivFormCategory" placeholder="Ej: Indie, Portada">
+                        <span class="form-error" id="errorivFormCategory"></span>
+                    </div>
+                    <div class="form-group">
+                        <label for="ivFormAuthor">Autor</label>
+                        <input type="text" id="ivFormAuthor" placeholder="Nombre o alias">
+                    </div>
+                    <div class="form-group full-width">
+                        <label for="ivFormCover">URL de portada <span class="required">*</span></label>
+                        <input type="url" id="ivFormCover" placeholder="https://...">
+                        <span class="form-hint">Pega una URL o sube una imagen desde tu equipo.</span>
+                        <div class="form-image-upload">
+                            <input type="file" id="ivFormCoverFile" accept="image/*" class="form-file-input">
+                            <span class="form-file-label">Subir imagen</span>
+                        </div>
+                        <span class="form-error" id="errorivFormCover"></span>
+                        <div class="form-image-preview" id="ivCoverPreview" style="display:none;">
+                            <img id="ivCoverPreviewImg" src="" alt="Vista previa de portada">
+                            <button type="button" class="ss-cover-remove" id="ivCoverRemove" title="Quitar imagen" aria-label="Quitar imagen">
+                                <i class="fa-solid fa-xmark"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="ivFormPublishDate">Fecha de publicacion</label>
+                        <input type="text" id="ivFormPublishDate" placeholder="Ej: Octubre 2023">
+                    </div>
+                    <div class="form-group">
+                        <label for="ivFormStatus">Estado</label>
+                        <select id="ivFormStatus">
+                            <option value="draft">Borrador</option>
+                            <option value="published">Publicada</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="ivFormFeatured">Destacada</label>
+                        <select id="ivFormFeatured">
+                            <option value="false">No</option>
+                            <option value="true">Si</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="ivFormOrder">Orden</label>
+                        <input type="number" id="ivFormOrder" min="1" value="1">
+                    </div>
+                    <div class="form-group full-width">
+                        <label for="ivFormExcerpt">Resumen <span class="required">*</span></label>
+                        <textarea id="ivFormExcerpt" rows="2" required placeholder="Resumen corto de la entrevista"></textarea>
+                        <span class="form-error" id="errorivFormExcerpt"></span>
+                    </div>
+                    <div class="form-group full-width">
+                        <label for="ivFormYoutubeUrl">URL de YouTube</label>
+                        <input type="url" id="ivFormYoutubeUrl" placeholder="https://www.youtube.com/watch?v=...">
+                    </div>
+                    <div class="form-group full-width">
+                        <label for="ivFormSpotifyUrl">URL de Spotify</label>
+                        <input type="url" id="ivFormSpotifyUrl" placeholder="https://open.spotify.com/...">
+                    </div>
+                    <div class="form-group full-width">
+                        <label for="ivFormContent">Texto de la entrevista</label>
+                        <textarea id="ivFormContent" rows="8" placeholder="Contenido completo. Separa parrafos con doble salto de linea."></textarea>
+                    </div>
+                </div>
+                <div class="form-actions">
+                    <button type="button" class="btn-secondary" id="ivBtnCancel">Cancelar</button>
+                    <button type="submit" class="btn-primary" id="ivBtnSave">
+                        <i class="fa-solid fa-check"></i> Guardar
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Gallery Form Modal -->
+    <div class="modal-overlay" id="galleryModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="galleryModalTitle">Nuevo Evento Fotográfico</h2>
+                <button class="modal-close" id="galleryModalClose" aria-label="Cerrar">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <form id="galleryForm" novalidate>
+                <input type="hidden" id="galleryFormId">
+                <div class="form-grid">
+                    <div class="form-group full-width">
+                        <label for="galleryFormTitle">Nombre del evento <span class="required">*</span></label>
+                        <input type="text" id="galleryFormTitle" required placeholder="Ej: OCTOBER">
+                    </div>
+                    <div class="form-group">
+                        <label for="galleryFormSubtitle">Subtítulo</label>
+                        <input type="text" id="galleryFormSubtitle" placeholder="Ej: Autumn Collection">
+                    </div>
+                    <div class="form-group">
+                        <label for="galleryFormOrder">Orden</label>
+                        <input type="number" id="galleryFormOrder" min="1" value="1">
+                    </div>
+                    <div class="form-group full-width">
+                        <label for="galleryFormCardImageFile">Imagen de portada <span class="required">*</span></label>
+                        <input type="file" id="galleryFormCardImageFile" accept="image/*">
+                        <span class="form-hint">Sube una imagen desde tu PC o móvil</span>
+                        <div class="form-image-preview" id="galleryCardPreview" style="display:none;">
+                            <img id="galleryCardPreviewImg" src="" alt="Vista previa de portada">
+                            <button type="button" class="ss-cover-remove" id="galleryCardRemove" title="Quitar imagen">
+                                <i class="fa-solid fa-xmark"></i>
+                            </button>
+                        </div>
+                        <label for="galleryFormCardImage" style="margin-top:8px;font-size:0.8rem;color:#888;">O pega una URL</label>
+                        <input type="url" id="galleryFormCardImage" placeholder="https://images.pexels.com/...">
+                    </div>
+                    <div class="form-group full-width" id="gallerySliderGroup">
+                        <label>Imágenes del slider</label>
+                        <input type="file" id="galleryFormSliderFiles" accept="image/*" multiple>
+                        <span class="form-hint">Selecciona varias imágenes para el slider</span>
+                        <div class="gallery-thumb-strip" id="gallerySliderPreview"></div>
+                        <label for="galleryFormSlider" style="margin-top:8px;font-size:0.8rem;color:#888;">O ingresa URLs (una por línea)</label>
+                        <textarea id="galleryFormSlider" rows="3" placeholder="https://images.pexels.com/photo1.jpg"></textarea>
+                    </div>
+                    <div class="form-group full-width">
+                        <label for="galleryFormIntro">Texto introductorio</label>
+                        <textarea id="galleryFormIntro" rows="3" placeholder="Descripción del evento..."></textarea>
+                    </div>
+                    <div class="form-group full-width">
+                        <label>Fotos de galería</label>
+                        <input type="file" id="galleryFormItemsFiles" accept="image/*" multiple>
+                        <span class="form-hint">Selecciona las fotos para la galería (se ordenan por nombre)</span>
+                        <div class="gallery-thumb-strip" id="galleryItemsPreview"></div>
+                        <label style="margin-top:8px;font-size:0.8rem;color:#888;">Títulos (una línea por foto, en el mismo orden)</label>
+                        <textarea id="galleryFormItems" rows="4" placeholder="PRONE TO WANDER | Descripción del momento..."></textarea>
+                        <span class="form-hint">Cada línea: TÍTULO | Texto descriptivo (la imagen se asigna en orden)</span>
+                    </div>
+                </div>
+                <div class="form-actions">
+                    <button type="button" class="btn-secondary" id="galleryBtnCancel">Cancelar</button>
+                    <button type="submit" class="btn-primary" id="galleryBtnSave">
+                        <i class="fa-solid fa-check"></i> Guardar
+                    </button>
+                </div>
+                <div class="upload-progress" id="galleryUploadProgress" style="display:none;">
+                    <div class="upload-progress-bar">
+                        <div class="upload-progress-fill" id="galleryUploadFill"></div>
+                    </div>
+                    <span id="galleryUploadStatus">Subiendo imágenes...</span>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Gallery Preview Modal -->
+    <div class="modal-overlay" id="previewGalleryModal">
+        <div class="modal-content modal-preview">
+            <div class="modal-header">
+                <h2 id="previewModalTitle">Vista previa</h2>
+                <button class="modal-close" onclick="window.Backstage.Components.Modal.closeAll()" aria-label="Cerrar">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <div id="previewGalleryContent" style="padding:24px 28px 28px;"></div>
+        </div>
+    </div>
+
+    <!-- Confirm Modal -->
+    <div class="modal-overlay" id="confirmModal">
+        <div class="modal-content modal-confirm">
+            <div class="confirm-icon">
+                <i class="fa-solid fa-triangle-exclamation"></i>
+            </div>
+            <h3 id="confirmTitle">Confirmar</h3>
+            <p id="confirmText">Esta accion no se puede deshacer.</p>
+            <div class="confirm-actions">
+                <button class="btn-secondary" id="confirmCancel">Cancelar</button>
+                <button class="btn-danger" id="confirmDelete">Eliminar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Container -->
+    <div class="toast-container" id="toastContainer" aria-live="polite" aria-atomic="true"></div>
+
+<!-- Supabase SDK -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="../js/panel.config.js"></script>
+<script src="../js/supabase-config.js"></script>
+
+<!-- Admin config + Auth Guard (checks session before loading) -->
+<script src="auth/admin-config.js"></script>
+<script src="auth/auth-guard.js"></script>
+
+    <!-- Legacy data (read-only, used for first-run migration) -->
+    <script src="../js/stories-data.js"></script>
+    <script src="../js/soundscapes-data.js"></script>
+
+    <!-- Site content schema (shared with the public site) -->
+    <script src="../js/site-schema.js"></script>
+
+    <!-- Branding dinámico desde panel.config.js -->
+    <script>
+    (function() {
+        var cfg = window.PanelConfig && window.PanelConfig.brand;
+        if (!cfg) return;
+        if (cfg.name) {
+            var titleEl = document.querySelector('title');
+            if (titleEl) titleEl.textContent = 'Backstage Studio — ' + cfg.name;
+        }
+        if (cfg.footer) {
+            var footer = document.querySelector('.admin-sidebar-footer');
+            if (footer) {
+                var spans = footer.querySelectorAll('span');
+                if (spans.length) spans[spans.length - 1].textContent = cfg.footer;
+            }
+        }
+        if (cfg.logo) {
+            var imgs = document.querySelectorAll('.admin-logo img, .admin-loading-logo img');
+            for (var i = 0; i < imgs.length; i++) imgs[i].src = cfg.logo;
+        }
+    })();
+    </script>
+
+    <!-- Core -->
+    <script src="core/event-bus.js"></script>
+    <script src="core/router.js"></script>
+
+    <!-- Models -->
+    <script src="models/story.js"></script>
+    <script src="models/soundscape.js"></script>
+    <script src="models/interview.js"></script>
+    <script src="models/site-config.js"></script>
+    <script src="models/gallery.js"></script>
+    <script src="models/section.js"></script>
+
+    <!-- Datasources -->
+    <script src="datasources/local/local-datasource.js"></script>
+    <script src="datasources/supabase/supabase-datasource.js"></script>
+    <script src="datasources/datasource-registry.js"></script>
+
+    <!-- Repositories -->
+    <script src="repositories/base-repository.js"></script>
+    <script src="repositories/story-repository.js"></script>
+    <script src="repositories/soundscape-repository.js"></script>
+    <script src="repositories/interview-repository.js"></script>
+    <script src="repositories/site-config-repository.js"></script>
+    <script src="repositories/gallery-repository.js"></script>
+    <script src="repositories/section-repository.js"></script>
+
+    <!-- Services -->
+    <script src="services/storage-service.js"></script>
+    <script src="services/import-service.js"></script>
+    <script src="services/story-service.js"></script>
+    <script src="services/soundscape-service.js"></script>
+    <script src="services/interview-service.js"></script>
+    <script src="services/site-config-service.js"></script>
+    <script src="services/gallery-service.js"></script>
+    <script src="services/section-service.js"></script>
+    <script src="services/dashboard-service.js"></script>
+
+    <!-- Templates -->
+    <script src="templates/stats-cards.js"></script>
+    <script src="templates/data-table.js"></script>
+    <script src="templates/story-form.js"></script>
+    <script src="templates/soundscape-form.js"></script>
+    <script src="templates/empty-state.js"></script>
+    <script src="templates/action-buttons.js"></script>
+
+    <!-- Components -->
+    <script src="components/sidebar.js"></script>
+    <script src="components/header.js"></script>
+    <script src="components/modal.js"></script>
+    <script src="components/toast.js"></script>
+    <script src="components/confirm.js"></script>
+
+    <!-- Views -->
+    <script src="views/dashboard-view.js"></script>
+    <script src="views/story-view.js"></script>
+    <script src="views/soundscape-view.js"></script>
+    <script src="views/interview-view.js"></script>
+    <script src="views/site-config-view.js"></script>
+    <script src="views/gallery-view.js"></script>
+    <script src="views/section-view.js"></script>
+
+    <!-- Controllers -->
+    <script src="controllers/dashboard-controller.js"></script>
+    <script src="controllers/story-controller.js"></script>
+    <script src="controllers/soundscape-controller.js"></script>
+    <script src="controllers/interview-controller.js"></script>
+    <script src="controllers/site-config-controller.js"></script>
+    <script src="controllers/gallery-controller.js"></script>
+    <script src="controllers/section-controller.js"></script>
+
+    <!-- App Bootstrap -->
+    <script src="app.js"></script>
+</body>
+</html>
